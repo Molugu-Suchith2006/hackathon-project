@@ -1,0 +1,54 @@
+# VisionLab AI - Solution Architecture
+
+## 1. High-Level Overview
+VisionLab AI is a web-based, interactive virtual laboratory dashboard built with **Next.js (React)**. It provides a suite of simulated science experiments (Chemistry, Physics, Electronics) and features an **AI-powered Science Assistant** that can dynamically generate new interactive experiments, answer contextual questions, and orchestrate the virtual lab environment using natural language processing.
+
+## 2. Core Technologies
+- **Frontend Framework**: Next.js 15 (App Router) & React 19
+- **Styling**: Tailwind CSS & `lucide-react` (for icons)
+- **UI Components**: custom `shadcn/ui` style Radix UI components
+- **AI Integration**: Firebase Genkit (`genkit`, `genkitx-openai`)
+- **AI Model**: OpenAI GPT Models (routed via OpenRouter API)
+- **Voice Capabilities**: Web Speech API (`SpeechRecognition` for input, `SpeechSynthesis` for output)
+- **Media Capture**: WebRTC `getUserMedia` and `MediaRecorder` for recording video/audio of lab sessions to simulate grading.
+
+## 3. System Architecture & Data Flow
+
+### 3.1 Frontend Orchestration (`src/app/page.tsx`)
+The entire simulation is orchestrated by a central `VisionLabDashboard` React component. It acts as the single source of truth, maintaining a complex state object (`LabState`) that includes:
+- **Active Subject**: Chemistry, Physics, or Electronics.
+- **Inventory (`state.inventory`)**: An array of `LabItem` objects (chemicals or apparatus) currently available to the user.
+- **Current Experiment**: An object containing the `title`, `steps`, and `requiredChemicals`.
+
+### 3.2 Dynamic AI Generation Workflow
+The project implements "Dynamic AI Inventory Injection" for endless experiment possibilities:
+1. **User Request**: The user types or speaks a query (e.g., "Make Elephant Toothpaste").
+2. **Server Action Call**: The frontend calls `searchExperiment` (a Next.js server action).
+3. **Genkit Orchestration (`src/ai/flows/search-experiment-flow.ts`)**:
+   - Genkit structures the prompt with strict output schemas using `zod`.
+   - The AI checks for safety, relevance, and outputs a structured protocol containing step-by-step instructions and a list of required chemicals (with names, formulas, and mock hex colors).
+4. **Dynamic Inventory Resolution**:
+   - `page.tsx` receives the generated protocol.
+   - It checks the AI's `requiredChemicals` against the active on-screen inventory.
+   - Any missing items are dynamically synthesized into new `LabItem` objects and injected into the React state, instantly appearing on the user's screen.
+5. **Execution**: The Text-To-Speech engine reads the steps out loud, guiding the user through the physical/virtual interaction.
+
+### 3.3 AI Assistant Chat Workflow (`src/ai/flows/experiment-chat-flow.ts`)
+- **Context Awareness**: When a user asks a question via text or voice, the frontend sends the query *plus* the entire state of the `currentExperiment` (title, steps, expected result) to the `chatWithAssistant` flow.
+- **Relevance Enforcement**: The Genkit prompt enforces strict relevance rules. If a query is unrelated to science or the current context, it defaults to a polite rejection ("The experiment is not present in the online repository").
+
+## 4. Key Component Structure
+
+### `src/components/lab/`
+- **`InventoryPanel.tsx`**: Renders the dynamic `LabItem` grid. Allows users to select apparatus (beakers, flasks) and drag/drop or click chemicals into them.
+- **`VirtualSandbox.tsx`**: The main interactive area where chosen containers are displayed and simulated reactions occur.
+- **`GestureOverlay.tsx`**: A visual overlay to indicate physical hand-tracking or gesture controls (simulated UI).
+- **`AnalysisReport.tsx`**: Renders the AI-graded results after an experiment video is submitted.
+
+### `src/ai/`
+- **`genkit.ts`**: The core AI configuration. Defines the global `ai` instance, utilizing the `genkitx-openai` plugin routed through OpenRouter's `baseURL`.
+- **`flows/`**: Contains the discrete, type-safe, backend server actions executed by Genkit schemas.
+
+## 5. Security & Fallbacks
+- **API Keys**: Stored in a local `.env` file (`OPENAI_API_KEY`) ensuring secrets are never exposed to the client bundle.
+- **Safety Prompts**: Both search and chat flows implement strict `isNotFound` and `isProhibited` boolean flags forced by the AI schema, guaranteeing educational alignment and safety.

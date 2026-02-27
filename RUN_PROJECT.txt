@@ -1,0 +1,24 @@
+======================================================
+HOW TO RUN VISIONLAB AI
+======================================================
+
+The project environment is already set up (Node.js & npm are installed).
+
+To start the project at any time, run this command in your terminal:
+npm run dev
+
+Once the server says "Ready", open your web browser and go to:
+http://localhost:9002
+
+======================================================
+HOW TO FIX THE AI ASSISTANT (ONLINE MODE)
+======================================================
+
+Currently, the AI features will show a "404 Not Found" error. To fix this:
+
+1. Open the `.env` file in the project folder.
+2. Go to https://aistudio.google.com/app/apikey and create a new API key.
+3. Replace the text in `.env` with your real key:
+   GEMINI_API_KEY=your_real_key_here
+4. Save the file.
+5. In your terminal, stop the server (Ctrl + C) and restart it with `npm run dev`.
